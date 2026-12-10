@@ -3,8 +3,8 @@ Contributors: magepeopleteam, hamidxazad, aamahin, sjrubel10, raselsha
 Author URI : https://mage-people.com
 Tags: Car Rental, Ride Booking, Cab Booking, Car
 Requires at least: 5.6
-Stable tag: 1.5.9
-Tested up to: 6.9
+Stable tag: 1.5.10
+Tested up to: 7.2
 Requires PHP: 7.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -129,6 +129,17 @@ Yes you can offer extra services along with the car
 Please report security bugs found in the source code of the Car Rental Manager for WordPress plugin through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/b1431560-8325-44d1-9a15-6f0ccfb485d4). The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin.
 
 == Changelog ==
+
+= 1.5.10 =
+* Security: Improved security hardening.
+* Fix: Discounted price cut off on search result cards.
+* Fix: Add an "Other" car brand for unlisted manufacturers.
+* Fix: Show the official WiPay gateway in the Checkout block.
+* Fix: Search calendar on phones, filter order, booking without location.
+* Fix: Give the AppNeck SDK instance its own variable name.
+* Fix: Prevent shortcode injection in search results and harden session/redirect handling.
+* Fix: Register the calendar script on every front-end page.
+* Fix: Send front-end AJAX to the page's own origin.
 
 = 1.5.9 =
 * Fix: Keep non-Latin branch/location slugs intact.
