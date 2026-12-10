@@ -130,7 +130,7 @@ if ( ! class_exists( 'MPCRBM_Branch_Search' ) ) {
 			<div class="mpcrbm-bs mpcrbm"
 			     data-nonce="<?php echo esc_attr( $nonce ); ?>"
 			     data-price-based="<?php echo esc_attr( $atts['price_based'] ); ?>"
-			     data-ajax="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>">
+			     data-ajax="<?php echo esc_url( MPCRBM_Global_Function::ajax_url() ); ?>">
 
 				<!-- ── Header ──────────────────────────────────────────── -->
 				<div class="mpcrbm-bs__header">

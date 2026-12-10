@@ -15,6 +15,24 @@
 			}
 
 			/**
+			 * admin-ajax.php URL for front-end JavaScript, relative to the site root.
+			 *
+			 * admin_url() is absolute, and on a site whose Site URL is https WordPress
+			 * forces it to https (FORCE_SSL_ADMIN defaults to true there). A visitor who
+			 * reaches a page over plain http:// — or through a host alias the server does
+			 * not redirect — then sends every booking request cross-origin. The browser
+			 * drops the WooCommerce session cookies that "Book Now" sets, so checkout
+			 * opens with "Your cart is currently empty". A relative URL always targets the
+			 * origin the page was served from; WooCommerce's own WC()->ajax_url() does the
+			 * same.
+			 *
+			 * @return string
+			 */
+			public static function ajax_url() {
+				return admin_url( 'admin-ajax.php', 'relative' );
+			}
+
+			/**
 			 * Register the booking calendar script ('date-picker') without enqueuing it.
 			 *
 			 * The search and car-details templates enqueue it while they render (see

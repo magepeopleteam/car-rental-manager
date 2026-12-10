@@ -150,7 +150,7 @@
 				wp_localize_script( 'mpcrbm_branch', 'mpcrbmBranchL10n', $this->get_branch_l10n() );
 				// Localize scripts
 				wp_localize_script( 'mpcrbm_registration', 'mpcrbm_ajax', array(
-					'ajax_url' => admin_url( 'admin-ajax.php' ),
+					'ajax_url' => MPCRBM_Global_Function::ajax_url(),
 					'nonce'    => wp_create_nonce( 'mpcrbm_transportation_type_nonce' ),
                     'site_url' => get_site_url(),
 					// Shown when add-to-cart bails (car fully booked for the chosen dates),
@@ -193,7 +193,7 @@
 					}
 				}
 				return [
-					'ajax_url'         => admin_url( 'admin-ajax.php' ),
+					'ajax_url'         => MPCRBM_Global_Function::ajax_url(),
 					'car_one_way_fees' => $car_one_way_fees,
 					// _text() so the value works whether mpcrbm-branch.js drops it into an
 					// HTML string or into .text(), and so Custom Payment mode gets the
