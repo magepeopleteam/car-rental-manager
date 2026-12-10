@@ -535,7 +535,7 @@
 						$btn.prop('disabled', true);
 						$result.css('color', '#555').text('<?php echo esc_js( __( 'Sending…', 'car-rental-manager' ) ); ?>');
 
-						$.post('<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>', {
+						$.post('<?php echo esc_url( MPCRBM_Global_Function::ajax_url() ); ?>', {
 							action: 'mpcrbm_submit_quote_request',
 							nonce: '<?php echo esc_js( wp_create_nonce( 'mpcrbm_quote_request' ) ); ?>',
 							checkout_token: '<?php echo esc_js( $token ); ?>',
@@ -936,7 +936,7 @@
 					true
 				);
 				wp_localize_script( 'mpcrbm-checkout', 'mpcrbmCheckout', array(
-					'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+					'ajaxUrl' => MPCRBM_Global_Function::ajax_url(),
 					'nonces'  => array(
 						'couponAvailability' => wp_create_nonce( 'mpcrbm_coupon_availability' ),
 						'couponCheck'        => wp_create_nonce( 'mpcrbm_coupon_check' ),

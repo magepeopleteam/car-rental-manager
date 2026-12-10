@@ -10,6 +10,58 @@
 		class MPCRBM_Global_Function {
 			public function __construct() {
 				add_action( 'mpcrbm_load_date_picker_js', [ $this, 'date_picker_js' ], 10, 2 );
+				// Registered (never enqueued) on every front-end request — see register_date_picker_js().
+				add_action( 'wp_enqueue_scripts', [ __CLASS__, 'register_date_picker_js' ] );
+			}
+
+			/**
+			 * admin-ajax.php URL for front-end JavaScript, relative to the site root.
+			 *
+			 * admin_url() is absolute, and on a site whose Site URL is https WordPress
+			 * forces it to https (FORCE_SSL_ADMIN defaults to true there). A visitor who
+			 * reaches a page over plain http:// — or through a host alias the server does
+			 * not redirect — then sends every booking request cross-origin. The browser
+			 * drops the WooCommerce session cookies that "Book Now" sets, so checkout
+			 * opens with "Your cart is currently empty". A relative URL always targets the
+			 * origin the page was served from; WooCommerce's own WC()->ajax_url() does the
+			 * same.
+			 *
+			 * @return string
+			 */
+			public static function ajax_url() {
+				return admin_url( 'admin-ajax.php', 'relative' );
+			}
+
+			/**
+			 * Register the booking calendar script ('date-picker') without enqueuing it.
+			 *
+			 * The search and car-details templates enqueue it while they render (see
+			 * date_picker_js()). A page builder that caches rendered HTML — Elementor's
+			 * Element Caching — replays only the handle names on a cache hit, so the
+			 * template never runs and the handle was never registered: the replayed
+			 * wp_enqueue_script( 'date-picker' ) silently did nothing and the calendar
+			 * never opened. Registering it on every front-end request lets a replayed
+			 * enqueue resolve. Safe to call more than once.
+			 *
+			 * Version bumped to 1.0.1 with the minimum-one-day fix in
+			 * mpcrbm_get_selected_days(), and to 1.0.2 when the calendars stopped
+			 * rebuilding (and closing) on every window resize — this file is served with
+			 * a fixed version string, so returning visitors keep the cached copy until it
+			 * changes. It builds its calendars with flatpickr(), so it declares the
+			 * flatpickr script (MPCRBM_Dependencies::mpcrbm_enque_flatpickr()) as a
+			 * dependency and is always printed after it.
+			 */
+			public static function register_date_picker_js() {
+				if ( wp_script_is( 'date-picker', 'registered' ) ) {
+					return;
+				}
+				wp_register_script(
+					'date-picker',
+					plugin_dir_url( __FILE__ ) . '../assets/date-picker/date-picker.js',
+					[ 'jquery', 'jquery-ui-datepicker', 'flatpickr.min' ],
+					'1.0.2',
+					true
+				);
 			}
 
 			public static function query_post_type( $post_type, $show = - 1, $page = 1 ): WP_Query {
@@ -351,21 +403,9 @@
 				$all_date   = array_map( function ( $date ) {
 					return gmdate( 'j-n-Y', strtotime( $date ) );
 				}, $dates );
-				// Register and enqueue script
-				// Version bumped to 1.0.1 with the minimum-one-day fix in
-				// mpcrbm_get_selected_days(), and to 1.0.2 when the calendars stopped
-				// rebuilding (and closing) on every window resize — this file is served
-				// with a fixed version string, so returning visitors keep the cached copy
-				// until it changes. It builds its calendars with flatpickr(), so it
-				// declares the flatpickr script (MPCRBM_Dependencies::mpcrbm_enque_flatpickr())
-				// as a dependency and is always printed after it.
-				wp_register_script(
-					'date-picker',
-					plugin_dir_url( __FILE__ ) . '../assets/date-picker/date-picker.js', // Corrected path
-					[ 'jquery', 'jquery-ui-datepicker', 'flatpickr.min' ],
-					'1.0.2',
-					true
-				);
+				// Normally already registered on wp_enqueue_scripts; this covers a
+				// template rendered outside that request phase.
+				self::register_date_picker_js();
 				wp_enqueue_script( 'date-picker' );
 				// Localize script for passing PHP data to JS
 				wp_add_inline_script( 'date-picker', 'var datePickerData = ' . wp_json_encode( [

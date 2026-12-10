@@ -393,7 +393,7 @@
 
                 <div class=" mpcrbm mpcrbm_transport_search_area ">
                     <div class="mpcrbm_car_list_grid_wrapper"
-                         data-ajax="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>"
+                         data-ajax="<?php echo esc_url( MPCRBM_Global_Function::ajax_url() ); ?>"
                          data-nonce="<?php echo esc_attr( wp_create_nonce( 'mpcrbm_car_list' ) ); ?>"
                          data-per-page="<?php echo esc_attr( $per_page ); ?>"
                          data-column="<?php echo esc_attr( $column ); ?>"
@@ -690,7 +690,7 @@
 
                 ob_start(); ?>
                 <div class="mpcrbm mpcrbm-mb-wrap"
-                     data-ajax="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>"
+                     data-ajax="<?php echo esc_url( MPCRBM_Global_Function::ajax_url() ); ?>"
                      data-nonce="<?php echo esc_attr( $nonce ); ?>">
                     <div class="mpcrbm-mb-grid" id="mpcrbm-mb-grid">
                         <?php if ( $cards_html ) : ?>
