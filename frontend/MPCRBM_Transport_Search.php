@@ -232,8 +232,11 @@ if ( ! class_exists( 'MPCRBM_Transport_Search' ) ) {
          * Get available dropoff locations for multi-location support
          */
         public function mpcrbm_get_dropoff_locations() {
-            // Verify nonce
-            if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'mpcrbm_nonce' ) ) {
+            // The only caller (mpcrbm_registration.js) sends mpcrbm_ajax.nonce, which is
+            // created for 'mpcrbm_transportation_type_nonce'. Checking it against
+            // 'mpcrbm_nonce' (the settings-form nonce, never handed to the front end) failed
+            // every request, so the return-location list never followed the pick-up choice.
+            if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'mpcrbm_transportation_type_nonce' ) ) {
                 wp_send_json_error( array( 'message' => esc_html__( 'Security check failed', 'car-rental-manager' ) ) );
             }
 
