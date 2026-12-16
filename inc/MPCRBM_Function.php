@@ -594,6 +594,113 @@
 			}
 
 			/**
+			 * Visitor text that is stored for an order or booking, as plain text.
+			 *
+			 * sanitize_text_field() keeps "<" followed by a space (PHP's strip_tags()
+			 * does not treat it as a tag), and WooCommerce prints order item meta
+			 * through wp_kses_post(), which turns "< div" back into a real element.
+			 * Angle brackets are never part of an address, distance or duration, so
+			 * they are removed.
+			 *
+			 * @param mixed $value     Raw, already unslashed value.
+			 * @param bool  $multiline Keep line breaks (addresses).
+			 *
+			 * @return string
+			 */
+			public static function plain_text( $value, $multiline = false ) {
+				if ( ! is_scalar( $value ) ) {
+					return '';
+				}
+				$value = $multiline ? sanitize_textarea_field( (string) $value ) : sanitize_text_field( (string) $value );
+
+				return trim( str_replace( array( '<', '>' ), '', $value ) );
+			}
+
+			/**
+			 * The canonical mpcrbm_locations slug for a posted or stored place, or ''.
+			 *
+			 * Read straight from the term tables, like get_taxonomy_name_by_slug(): the
+			 * taxonomy is not registered on every request that books (front-end checkout).
+			 * Older data can hold a term id instead of a slug; that is kept as it is.
+			 *
+			 * @param mixed $place Location slug (or term id).
+			 *
+			 * @return string
+			 */
+			public static function location_slug( $place ) {
+				global $wpdb;
+				$place = self::sanitize_location( $place );
+				if ( '' === $place ) {
+					return '';
+				}
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+				$slug = $wpdb->get_var(
+					$wpdb->prepare(
+						"SELECT t.slug FROM {$wpdb->terms} t
+						 INNER JOIN {$wpdb->term_taxonomy} tt ON t.term_id = tt.term_id
+						 WHERE t.slug = %s AND tt.taxonomy = %s
+						 LIMIT 1",
+						$place,
+						'mpcrbm_locations'
+					)
+				);
+				if ( null !== $slug && '' !== (string) $slug ) {
+					return (string) $slug;
+				}
+				if ( ctype_digit( $place ) ) {
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+					$term_id = $wpdb->get_var(
+						$wpdb->prepare(
+							"SELECT term_id FROM {$wpdb->term_taxonomy} WHERE term_id = %d AND taxonomy = %s LIMIT 1",
+							(int) $place,
+							'mpcrbm_locations'
+						)
+					);
+					if ( $term_id ) {
+						return $place;
+					}
+				}
+
+				return '';
+			}
+
+			/**
+			 * The pick-up and return places of a booking request, checked against the shop.
+			 *
+			 * A place must be an existing branch (mpcrbm_locations term) that this car
+			 * serves, by the same rule the search uses to list the car
+			 * (mpcrbm_check_operation_area_seach_form()). With "Booking Car Without
+			 * Location" the form carries no place, so none is kept.
+			 *
+			 * @param int   $car_id      Car id.
+			 * @param mixed $start_place Posted pick-up place.
+			 * @param mixed $end_place   Posted return place.
+			 *
+			 * @return array|WP_Error array( 'start' => slug, 'end' => slug ), '' for no place.
+			 */
+			public static function validate_booking_locations( $car_id, $start_place, $end_place ) {
+				if ( 'yes' === MPCRBM_Global_Function::get_settings( 'mpcrbm_general_settings', 'booking_with_out_location' ) ) {
+					return array( 'start' => '', 'end' => '' );
+				}
+				$raw   = array( 'start' => self::sanitize_location( $start_place ), 'end' => self::sanitize_location( $end_place ) );
+				$valid = array();
+				foreach ( $raw as $key => $place ) {
+					$valid[ $key ] = self::location_slug( $place );
+					if ( '' !== $place && '' === $valid[ $key ] ) {
+						return new WP_Error( 'mpcrbm_location', __( 'Please choose a pick-up and return location from the list.', 'car-rental-manager' ) );
+					}
+				}
+				if ( '' !== $valid['start'] || '' !== $valid['end'] ) {
+					$area_end = '' !== $valid['end'] ? $valid['end'] : $valid['start'];
+					if ( ! self::mpcrbm_check_operation_area_seach_form( absint( $car_id ), $valid['start'], $area_end ) ) {
+						return new WP_Error( 'mpcrbm_location', __( 'This vehicle is not available at the selected location. Please choose another location or vehicle.', 'car-rental-manager' ) );
+					}
+				}
+
+				return $valid;
+			}
+
+			/**
 			 * Escape text for HTML output while neutralising WordPress shortcode brackets.
 			 *
 			 * esc_html() leaves `[` and `]` intact, so user-supplied values printed inside
