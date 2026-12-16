@@ -46,6 +46,7 @@ if ( ! class_exists( 'MPCRBM_Woocommerce' ) ) {
             //************//
             add_action( 'woocommerce_after_checkout_validation', array( $this, 'after_checkout_validation' ) );
             add_action( 'woocommerce_checkout_create_order_line_item', array( $this, 'checkout_create_order_line_item' ), 90, 4 );
+            add_filter( 'woocommerce_order_item_display_meta_value', array( $this, 'order_item_display_meta_value' ), 10, 3 );
             // add_action('woocommerce_checkout_order_processed', array($this, 'checkout_order_processed'));
             add_action( 'woocommerce_before_thankyou', array( $this, 'checkout_order_processed' ) );
             add_filter( 'woocommerce_order_status_changed', array( $this, 'order_status_changed' ) );
@@ -99,8 +100,17 @@ if ( ! class_exists( 'MPCRBM_Woocommerce' ) ) {
                 if ( is_wp_error( $booking_check ) ) {
                     throw new Exception( esc_html( $booking_check->get_error_message() ) );
                 }
-                $start_place     = isset( $_POST['mpcrbm_start_place'] ) ? MPCRBM_Function::sanitize_location( wp_unslash( $_POST['mpcrbm_start_place'] ) ) : '';
-                $end_place        = isset( $_POST['mpcrbm_end_place'] ) ? MPCRBM_Function::sanitize_location( wp_unslash( $_POST['mpcrbm_end_place'] ) ) : '';
+                // Only branches this car serves (validate_booking_request() refused anything else).
+                $locations = MPCRBM_Function::validate_booking_locations(
+                    $post_id,
+                    isset( $_POST['mpcrbm_start_place'] ) ? wp_unslash( $_POST['mpcrbm_start_place'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated against the location terms.
+                    isset( $_POST['mpcrbm_end_place'] ) ? wp_unslash( $_POST['mpcrbm_end_place'] ) : '' // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated against the location terms.
+                );
+                if ( is_wp_error( $locations ) ) {
+                    throw new Exception( esc_html( $locations->get_error_message() ) );
+                }
+                $start_place      = $locations['start'];
+                $end_place        = $locations['end'];
                 $return           = isset( $_POST['mpcrbm_taxi_return'] ) ? sanitize_text_field( wp_unslash( $_POST['mpcrbm_taxi_return'] ) ) : 1;
                 $start_time       = isset( $_POST['mpcrbm_date'] ) ? sanitize_text_field( wp_unslash( $_POST['mpcrbm_date'] ) ) : '';
                 $return_date      = isset( $_POST['mpcrbm_return_date'] ) ? sanitize_text_field( wp_unslash( $_POST['mpcrbm_return_date'] ) ) : '';
@@ -139,13 +149,13 @@ if ( ! class_exists( 'MPCRBM_Woocommerce' ) ) {
                 $cart_item_data['mpcrbm_taxi_return']         = $return;
                 $cart_item_data['mpcrbm_car_quantity']         = $quantity;
 //					$cart_item_data['mpcrbm_waiting_time']        = $waiting_time;
-                $cart_item_data['mpcrbm_start_place']         = wp_strip_all_tags( $start_place );
-                $cart_item_data['mpcrbm_end_place']           = wp_strip_all_tags( $end_place );
+                $cart_item_data['mpcrbm_start_place']         = $start_place;
+                $cart_item_data['mpcrbm_end_place']           = $end_place;
 //					$cart_item_data['mpcrbm_distance']            = $distance;
-                $cart_item_data['mpcrbm_distance_text']       = isset( $_COOKIE['mpcrbm_distance_text'] ) ? sanitize_text_field( wp_unslash( $_COOKIE['mpcrbm_distance_text'] ) ) : '';
+                $cart_item_data['mpcrbm_distance_text']       = isset( $_COOKIE['mpcrbm_distance_text'] ) ? MPCRBM_Function::plain_text( wp_unslash( $_COOKIE['mpcrbm_distance_text'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- plain_text() sanitizes.
 //					$cart_item_data['mpcrbm_duration']            = $duration;
 //					$cart_item_data['mpcrbm_fixed_hours']         = $fixed_hour;
-                $cart_item_data['mpcrbm_duration_text']       = isset( $_COOKIE['mpcrbm_duration_text'] ) ? sanitize_text_field( wp_unslash( $_COOKIE['mpcrbm_duration_text'] ) ) : '';
+                $cart_item_data['mpcrbm_duration_text']       = isset( $_COOKIE['mpcrbm_duration_text'] ) ? MPCRBM_Function::plain_text( wp_unslash( $_COOKIE['mpcrbm_duration_text'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- plain_text() sanitizes.
                 $cart_item_data['mpcrbm_base_price']          = $raw_price;
                 $one_way_enabled = get_post_meta( $post_id, 'mpcrbm_car_one_way_enabled', true );
                 $one_way_fee     = 0;
@@ -159,7 +169,7 @@ if ( ! class_exists( 'MPCRBM_Woocommerce' ) ) {
                 $cart_item_data['mpcrbm_branch_one_way_fee'] = $one_way_fee;
                 foreach ( [ 'delivery', 'collection' ] as $mpcrbm_dc_kind ) {
                     $dc_requested = isset( $_POST[ "mpcrbm_{$mpcrbm_dc_kind}_requested" ] ) && $_POST[ "mpcrbm_{$mpcrbm_dc_kind}_requested" ] === '1';
-                    $dc_address   = isset( $_POST[ "mpcrbm_{$mpcrbm_dc_kind}_address" ] ) ? sanitize_textarea_field( wp_unslash( $_POST[ "mpcrbm_{$mpcrbm_dc_kind}_address" ] ) ) : '';
+                    $dc_address   = isset( $_POST[ "mpcrbm_{$mpcrbm_dc_kind}_address" ] ) ? MPCRBM_Function::plain_text( wp_unslash( $_POST[ "mpcrbm_{$mpcrbm_dc_kind}_address" ] ), true ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- plain_text() sanitizes.
                     $dc_fee       = ( $dc_requested && class_exists( 'MPCRBM_Delivery_Collection_Settings' ) )
                         ? MPCRBM_Delivery_Collection_Settings::get_fee( $post_id, $mpcrbm_dc_kind, $raw_price )
                         : 0;
@@ -254,6 +264,34 @@ if ( ! class_exists( 'MPCRBM_Woocommerce' ) ) {
             return $item_data;
         }
 
+        /**
+         * Show this plugin's order item meta as text where it was stored as text.
+         *
+         * Orders placed before the pick-up/return places were checked can hold
+         * "< div ..." text. WooCommerce passes every displayed meta value through
+         * wp_kses_post() before this filter, which turns "<" followed by whitespace
+         * into a real element, so such a value is rebuilt from the stored text with
+         * that "<" shown as text. Real markup the plugin stores (prices) never has
+         * whitespace after "<" and is left as it is.
+         *
+         * @param mixed         $display_value Value about to be displayed.
+         * @param object        $meta          Meta row.
+         * @param WC_Order_Item $item          Order item.
+         *
+         * @return mixed
+         */
+        public function order_item_display_meta_value( $display_value, $meta = null, $item = null ) {
+            $raw = is_object( $meta ) && isset( $meta->value ) ? $meta->value : null;
+            if ( ! is_string( $raw ) || ! preg_match( '/<\s/', $raw ) ) {
+                return $display_value;
+            }
+            if ( ! $item instanceof WC_Order_Item || ! $item->get_meta( '_mpcrbm_id', true ) ) {
+                return $display_value;
+            }
+
+            return wp_kses_post( preg_replace( '/<(?=\s)/', '&lt;', $raw ) );
+        }
+
         //**************//
         public function after_checkout_validation() {
             global $woocommerce;
@@ -271,12 +309,13 @@ if ( ! class_exists( 'MPCRBM_Woocommerce' ) ) {
             $post_id = array_key_exists( 'mpcrbm_id', $values ) ? $values['mpcrbm_id'] : 0;
             if ( get_post_type( $post_id ) == MPCRBM_Function::get_cpt() ) {
                 $date           = $values['mpcrbm_date'] ?? '';
-                $start_location = $values['mpcrbm_start_place'] ?? '';
-                $end_location   = $values['mpcrbm_end_place'] ?? '';
+                // Branch slugs and plain text only, also for carts filled before this check.
+                $start_location = MPCRBM_Function::location_slug( $values['mpcrbm_start_place'] ?? '' );
+                $end_location   = MPCRBM_Function::location_slug( $values['mpcrbm_end_place'] ?? '' );
                 $distance       = $values['mpcrbm_distance'] ?? '';
-                $distance_text  = $values['mpcrbm_distance_text'] ?? '';
+                $distance_text  = MPCRBM_Function::plain_text( $values['mpcrbm_distance_text'] ?? '' );
                 $duration       = $values['mpcrbm_duration'] ?? '';
-                $duration_text  = $values['mpcrbm_duration_text'] ?? '';
+                $duration_text  = MPCRBM_Function::plain_text( $values['mpcrbm_duration_text'] ?? '' );
                 $base_price     = $values['mpcrbm_base_price'] ?? '';
                 $return         = $values['mpcrbm_taxi_return'] ?? '';
                 $waiting_time   = $values['mpcrbm_waiting_time'] ?? '';
@@ -287,12 +326,13 @@ if ( ! class_exists( 'MPCRBM_Woocommerce' ) ) {
                 $car_quantity     = max( 1, MPCRBM_Function::parse_car_quantity( $values['mpcrbm_car_quantity'] ?? null ) );
                 $security_deposit = isset( $values['mpcrbm_security_deposit'] ) ? floatval( $values['mpcrbm_security_deposit'] ) : 0;
                 $one_way_fee      = isset( $values['mpcrbm_branch_one_way_fee'] ) ? floatval( $values['mpcrbm_branch_one_way_fee'] ) : 0;
-                $item->add_meta_data( esc_html__( 'Pickup Location ', 'car-rental-manager' ), $start_location );
-                $item->add_meta_data( esc_html__( 'Return Location ', 'car-rental-manager' ), $end_location );
+                // The branch name, escaped: WooCommerce prints item meta through wp_kses_post().
+                $item->add_meta_data( esc_html__( 'Pickup Location ', 'car-rental-manager' ), esc_html( MPCRBM_Function::get_taxonomy_name_by_slug( $start_location, 'mpcrbm_locations' ) ) );
+                $item->add_meta_data( esc_html__( 'Return Location ', 'car-rental-manager' ), esc_html( MPCRBM_Function::get_taxonomy_name_by_slug( $end_location, 'mpcrbm_locations' ) ) );
                 $price_type = MPCRBM_Global_Function::get_post_info( $post_id, 'mpcrbm_price_based' );
                 if ( $price_type !== 'manual' ) {
-                    $item->add_meta_data( esc_html__( 'Approximate Distance ', 'car-rental-manager' ), $distance_text );
-                    $item->add_meta_data( esc_html__( 'Approximate Time ', 'car-rental-manager' ), $duration_text );
+                    $item->add_meta_data( esc_html__( 'Approximate Distance ', 'car-rental-manager' ), esc_html( $distance_text ) );
+                    $item->add_meta_data( esc_html__( 'Approximate Time ', 'car-rental-manager' ), esc_html( $duration_text ) );
                 }
                 if ( $waiting_time && $waiting_time > 0 ) {
                     $item->add_meta_data( esc_html__( 'Extra Waiting Hours', 'car-rental-manager' ), $waiting_time . ' ' . esc_html__( 'Hour ', 'car-rental-manager' ) );
@@ -361,17 +401,17 @@ if ( ! class_exists( 'MPCRBM_Woocommerce' ) ) {
                 $item->add_meta_data( '_mpcrbm_branch_one_way_fee', $one_way_fee );
                 foreach ( [ 'delivery' => __( 'Delivery Fee', 'car-rental-manager' ), 'collection' => __( 'Collection Fee', 'car-rental-manager' ) ] as $mpcrbm_dc_kind => $mpcrbm_dc_label ) {
                     $dc_fee     = isset( $values[ "mpcrbm_{$mpcrbm_dc_kind}_fee" ] ) ? floatval( $values[ "mpcrbm_{$mpcrbm_dc_kind}_fee" ] ) : 0;
-                    $dc_address = isset( $values[ "mpcrbm_{$mpcrbm_dc_kind}_address" ] ) ? $values[ "mpcrbm_{$mpcrbm_dc_kind}_address" ] : '';
+                    $dc_address = isset( $values[ "mpcrbm_{$mpcrbm_dc_kind}_address" ] ) ? MPCRBM_Function::plain_text( $values[ "mpcrbm_{$mpcrbm_dc_kind}_address" ], true ) : '';
                     if ( $dc_fee > 0 ) {
                         $dc_fee_total = $dc_fee * intval( $car_quantity );
                         $item->add_meta_data( $mpcrbm_dc_label, wp_kses_post( MPCRBM_Global_Function::format_price( $dc_fee ) . ' X ' . intval( $car_quantity ) . ' = ' . MPCRBM_Global_Function::format_price( $dc_fee_total ) ) );
                         if ( $dc_address ) {
                             $address_label = 'delivery' === $mpcrbm_dc_kind ? __( 'Delivery Address', 'car-rental-manager' ) : __( 'Collection Address', 'car-rental-manager' );
-                            $item->add_meta_data( $address_label, sanitize_textarea_field( $dc_address ) );
+                            $item->add_meta_data( $address_label, esc_html( $dc_address ) );
                         }
                     }
                     $item->add_meta_data( "_mpcrbm_{$mpcrbm_dc_kind}_fee", $dc_fee );
-                    $item->add_meta_data( "_mpcrbm_{$mpcrbm_dc_kind}_address", sanitize_textarea_field( $dc_address ) );
+                    $item->add_meta_data( "_mpcrbm_{$mpcrbm_dc_kind}_address", $dc_address );
                 }
                 if ( sizeof( $extra_service ) > 0 ) {
                     $item->add_meta_data( esc_html__( 'Optional Service ', 'car-rental-manager' ), '' );
@@ -904,6 +944,7 @@ if ( ! class_exists( 'MPCRBM_Woocommerce' ) ) {
          * @param int $car_id The car (mpcrbm_rent) being booked.
          *
          * @return true|WP_Error Error codes: mpcrbm_quantity, mpcrbm_dates,
+         *                       mpcrbm_location (not a branch this car serves),
          *                       mpcrbm_unavailable (none left), mpcrbm_stock (too many).
          */
         public static function validate_booking_request( $car_id ) {
@@ -920,6 +961,16 @@ if ( ! class_exists( 'MPCRBM_Woocommerce' ) ) {
             // phpcs:enable WordPress.Security.NonceVerification.Missing
             if ( is_wp_error( $period ) ) {
                 return $period;
+            }
+            // phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- callers verify the nonce; places are validated against the location terms.
+            $locations = MPCRBM_Function::validate_booking_locations(
+                $car_id,
+                isset( $_POST['mpcrbm_start_place'] ) ? wp_unslash( $_POST['mpcrbm_start_place'] ) : '',
+                isset( $_POST['mpcrbm_end_place'] ) ? wp_unslash( $_POST['mpcrbm_end_place'] ) : ''
+            );
+            // phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+            if ( is_wp_error( $locations ) ) {
+                return $locations;
             }
             $available = MPCRBM_Function::get_available_car_stock( absint( $car_id ), $period['start'], $period['end'] );
             if ( $available < 1 ) {
