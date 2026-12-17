@@ -122,7 +122,9 @@ function mpcrbm_alert($this, attr = 'alert') {
     "use strict";
     $(document).ready(function () {
         mpcrbm_load_date_picker();
-        $('.mpcrbm_select2').select2({});
+        // Only real <select> fields: Select2 reads data-* options such as dropdown-parent and
+        // hands them to jQuery, and post content can put data-* on any element it allows.
+        $('select.mpcrbm_select2').not('.select2-hidden-accessible').select2({});
     });
 }(jQuery));
 //====================================================================Load Bg Image=================//
@@ -171,7 +173,7 @@ function mpcrbm_resize_bg_image_area(target, bg_url) {
         }
     });
     $(document).on('click', '.mpcrbm [data-href]', function () {
-        let href = $(this).data('href');
+        let href = mpcrbm_safe_url($(this).data('href'));
         if (href) {
             window.location.href = href;
         }
@@ -203,19 +205,35 @@ function mpcrbm_content_icon_change(currentTarget) {
         currentTarget.find('[data-icon]').toggleClass(closeIcon).toggleClass(openIcon);
     }
 }
+// Elements inside .mpcrbm and their data-* attributes can also come from post content,
+// and WordPress keeps encoded markup inside data-* values. Treat every value as plain text:
+// never pass one to .html() or $(), and only follow http(s) links.
+function mpcrbm_safe_url(href) {
+    try {
+        let url = href ? new URL(String(href), document.baseURI) : null;
+        return url && (url.protocol === 'http:' || url.protocol === 'https:') ? url.href : '';
+    } catch (e) {
+        return '';
+    }
+}
+function mpcrbm_selector_scope(selector) {
+    if (typeof selector !== 'string' || !selector) {
+        return jQuery();
+    }
+    try {
+        return jQuery(document).find(selector);
+    } catch (e) {
+        return jQuery();
+    }
+}
 function mpcrbm_content_text_change(currentTarget) {
     let openText = currentTarget.data('open-text');
     openText = openText ? openText.toString() : '';
     let closeText = currentTarget.data('close-text');
-    closeText = closeText ? closeText : '';
+    closeText = closeText ? closeText.toString() : '';
     if (openText || closeText) {
-        let text = currentTarget.find('[data-text]').html();
-        text = text ? text.toString() : ''
-        if (text !== openText) {
-            currentTarget.find('[data-text]').html(openText);
-        } else {
-            currentTarget.find('[data-text]').html(closeText);
-        }
+        let label = currentTarget.find('[data-text]');
+        label.text(label.first().text() !== openText ? openText : closeText);
     }
 }
 function mpcrbm_content_class_change(currentTarget) {
@@ -276,7 +294,7 @@ function mpcrbm_all_content_change($this) {
         let input_value = $(this).val();
         let input_id = $(this).data('input-text');
         $("[data-input-change='" + input_id + "']").each(function () {
-            $(this).html(input_value);
+            $(this).text(input_value);
         });
     });
     $(document).on('keyup change', '.mpcrbm [data-target-same-input]', function () {
@@ -610,7 +628,7 @@ function mpcrbm_sticky_management() {
     function collapse_close_inside(currentTarget) {
         let parent_target_close = currentTarget.data('collapse-close-inside');
         if (parent_target_close) {
-            $(parent_target_close).find('[data-collapse]').each(function () {
+            mpcrbm_selector_scope(parent_target_close).find('[data-collapse]').each(function () {
                 if ($(this).hasClass('mActive')) {
                     let collapse_id = $(this).data('collapse');
                     let target_collapse = $('[data-collapse-target="' + collapse_id + '"]');

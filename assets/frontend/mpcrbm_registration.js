@@ -304,7 +304,8 @@ jQuery(document).ready(function($) {
             let initial_total = base_price + oneWayFee + (deposit_on_card ? 0 : security_deposit);
 
             // Update vehicle details in summary
-            target_summary.find('.mpcrbm_product_name').html(transport_name);
+            // data-transport-name can also come from post content: plain text only.
+            target_summary.find('.mpcrbm_product_name').text(transport_name || '');
             target_summary.find('.mpcrbm_product_price').html(mpcrbm_price_format(transport_price));
             target_summary.find('#mpcrbm_selected_vehicle_row').show();
 
@@ -1205,10 +1206,10 @@ jQuery(document).ready(function($) {
                 // why these lines came out as "$50.00 ✓ Child Seat x1" instead of
                 // "✓ Child Seat x1 … $50.00" like every other row.
                 let new_item_html = `
-                    <div class="_textColor_4 justifyBetween book-items" data-extra-service-id="${service_id}" data-price="${price_per_item}">
+                    <div class="_textColor_4 justifyBetween book-items" data-price="${price_per_item}">
                         <p class="_dFlex_alignCenter">
                             <span class="fas fa-check-square _textTheme_mR_xs"></span>
-                            <span class="">${service_id}</span> &nbsp;
+                            <span class=""></span> &nbsp;
                             <span class="textTheme ex_service_qty">x${qty}</span>
                         </p>
                         <p class="mpcrbm_product_price _textTheme">
@@ -1216,7 +1217,12 @@ jQuery(document).ready(function($) {
                         </p>
                     </div>
                 `;
-                parent.find('.mpcrbm_extra_service_summary').append(new_item_html);
+                // The service name comes from a data-* value, so it is set as an attribute and
+                // as text rather than written into the markup above.
+                let $new_item = $(new_item_html.trim());
+                $new_item.attr('data-extra-service-id', service_id);
+                $new_item.find('._dFlex_alignCenter > span').eq(1).text(service_id);
+                parent.find('.mpcrbm_extra_service_summary').append($new_item);
             } else {
                 summary_item.find('.ex_service_qty').text('x' + qty);
                 summary_item.find('.woocommerce-Price-amount').html(mpcrbm_price_format(total_price_for_item));
