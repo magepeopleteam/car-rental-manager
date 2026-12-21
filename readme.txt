@@ -3,7 +3,7 @@ Contributors: magepeopleteam, hamidxazad, aamahin, sjrubel10, raselsha
 Author URI : https://mage-people.com
 Tags: Car Rental, Ride Booking, Cab Booking, Car
 Requires at least: 5.6
-Stable tag: 1.5.10
+Stable tag: 1.5.11
 Tested up to: 7.2
 Requires PHP: 7.2
 License: GPLv2 or later
@@ -129,6 +129,10 @@ Yes you can offer extra services along with the car
 Please report security bugs found in the source code of the Car Rental Manager for WordPress plugin through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/b1431560-8325-44d1-9a15-6f0ccfb485d4). The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin.
 
 == Changelog ==
+
+= 1.5.11 =
+* Improvement: Accept only the car's own branches as booking places; store order text as plain text.
+* Improvement: Keep front-end data-* values as plain text.
 
 = 1.5.10 =
 * Security: Improved security hardening.
