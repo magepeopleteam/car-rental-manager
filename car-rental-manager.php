@@ -41,7 +41,9 @@
 			 * writers: the Custom Fields box, wp_ajax_add_meta, XML-RPC custom_fields
 			 * and REST meta. All of them check these capabilities. Without this, any
 			 * user who can edit a post (a Contributor on their own draft) could store
-			 * raw values in mpcrbm_* keys that the plugin trusts when it renders a car.
+			 * raw values in mpcrbm_* keys that the plugin trusts when it renders a car,
+			 * or in the hidden-product links (link_wc_product, link_mpcrbm_id,
+			 * check_if_run_once) that the car save, trash and delete handlers follow.
 			 *
 			 * The plugin saves car settings with update_post_meta(), which does not
 			 * check capabilities, so its own handlers are unaffected. map_meta_cap is
@@ -50,7 +52,8 @@
 			 */
 			public function protect_plugin_meta( $caps, $cap, $user_id, $args ) {
 				if ( in_array( $cap, array( 'add_post_meta', 'edit_post_meta', 'delete_post_meta' ), true )
-					&& isset( $args[1] ) && is_string( $args[1] ) && preg_match( '/^_?mpcrbm_/', $args[1] ) ) {
+					&& isset( $args[1] ) && is_string( $args[1] )
+					&& ( preg_match( '/^_?mpcrbm_/', $args[1] ) || in_array( $args[1], array( 'link_wc_product', 'link_mpcrbm_id', 'check_if_run_once' ), true ) ) ) {
 					$caps[] = 'do_not_allow';
 				}
 

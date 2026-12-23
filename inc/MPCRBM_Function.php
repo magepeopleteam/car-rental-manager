@@ -216,6 +216,24 @@
 			}
 
 			/**
+			 * The car's linked hidden WooCommerce product, or 0.
+			 *
+			 * link_wc_product is plain post meta on the car (its author can edit it), so
+			 * it is trusted only when it names a product whose link_mpcrbm_id points
+			 * back at this car. Anything else (a page, a post, another car's product)
+			 * is ignored. Loaded on every request, unlike MPCRBM_Hidden_Product.
+			 */
+			public static function own_hidden_product_id( $car_id ): int {
+				$car_id     = absint( $car_id );
+				$product_id = $car_id ? absint( get_post_meta( $car_id, 'link_wc_product', true ) ) : 0;
+				if ( $product_id && 'product' === get_post_type( $product_id )
+					&& absint( get_post_meta( $product_id, 'link_mpcrbm_id', true ) ) === $car_id ) {
+					return $product_id;
+				}
+				return 0;
+			}
+
+			/**
 			 * Is the built-in Offline payment method switched on?
 			 *
 			 * Offline is a FREE standalone gateway (see MPCRBM_Offline_Checkout) — unlike

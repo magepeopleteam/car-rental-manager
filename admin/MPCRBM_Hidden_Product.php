@@ -55,12 +55,23 @@ if (!defined('ABSPATH')) {
 				}
 				if (get_post_type($post_id) == MPCRBM_Function::get_cpt()) {
 					$title = get_the_title($post_id);
-					if ($this->count_hidden_wc_product($post_id) == 0 || empty(MPCRBM_Global_Function::get_post_info($post_id, 'link_wc_product'))) {
+					$product_id = self::resolve_hidden_product_id($post_id);
+					if ($product_id <= 0) {
 						$this->create_hidden_wc_product($post_id, $title);
+						$product_id = self::own_hidden_product_id($post_id);
 					}
-					$product_id = MPCRBM_Global_Function::get_post_info($post_id, 'link_wc_product', $post_id);
+					// Only ever touch this car's own hidden product.
+					if ($product_id <= 0) {
+						return;
+					}
+					// The car was restored from the Trash: bring its own product back too.
+					if ('trash' === get_post_status($product_id)) {
+						wp_untrash_post($product_id);
+					}
 					set_post_thumbnail($product_id, get_post_thumbnail_id($post_id));
-					wp_publish_post($product_id);
+					if ('publish' !== get_post_status($product_id)) {
+						wp_publish_post($product_id);
+					}
 					$product_type = 'yes';
 					$_tax_status = isset($_POST['_tax_status']) ? sanitize_text_field(wp_unslash($_POST['_tax_status'])) : 'none';
 					$_tax_class = isset($_POST['_tax_class']) ? sanitize_text_field(wp_unslash($_POST['_tax_class'])) : '';
@@ -75,9 +86,9 @@ if (!defined('ABSPATH')) {
 						'post_title' => $title,
 						'post_name' => uniqid()
 					);
-					remove_action('save_post', 'run_link_product_on_save');
+					remove_action('save_post', array($this, 'run_link_product_on_save'), 99);
 					wp_update_post($my_post);
-					add_action('save_post', 'run_link_product_on_save');
+					add_action('save_post', array($this, 'run_link_product_on_save'), 99, 1);
 				}
 			}
 			public function hide_wc_hidden_product_from_product_list($query) {
@@ -137,7 +148,7 @@ if (!defined('ABSPATH')) {
 			public function delete_hidden_wc_product($post_id) {
 				$post = get_post($post_id);
 				if ($post && $post->post_type == MPCRBM_Function::get_cpt()) {
-					$product_id = MPCRBM_Global_Function::get_post_info($post_id, 'link_wc_product', 0);
+					$product_id = self::resolve_hidden_product_id($post_id);
 					if ($product_id > 0) {
 						wp_delete_post($product_id, true);
 					}
@@ -146,11 +157,70 @@ if (!defined('ABSPATH')) {
 			public function trash_hidden_wc_product($post_id) {
 				$post = get_post($post_id);
 				if ($post && $post->post_type == MPCRBM_Function::get_cpt()) {
-					$product_id = MPCRBM_Global_Function::get_post_info($post_id, 'link_wc_product', 0);
+					$product_id = self::resolve_hidden_product_id($post_id);
 					if ($product_id > 0) {
 						wp_trash_post($product_id);
 					}
 				}
+			}
+			/** The car's linked hidden product, or 0 (see MPCRBM_Function::own_hidden_product_id()). */
+			public static function own_hidden_product_id($car_id): int {
+				return MPCRBM_Function::own_hidden_product_id($car_id);
+			}
+			/**
+			 * The car's own hidden product, found by its back-link (link_mpcrbm_id):
+			 * one outside the Trash first, else one in the Trash. Returns 0 when there
+			 * is none.
+			 */
+			public static function find_hidden_product_id($car_id): int {
+				$car_id = absint($car_id);
+				if (!$car_id) {
+					return 0;
+				}
+				$statuses = array_values(array_diff(get_post_stati(), array('auto-draft', 'inherit', 'trash')));
+				foreach (array($statuses, array('trash')) as $post_status) {
+					$product_ids = self::query_hidden_product_ids($car_id, $post_status);
+					if ($product_ids) {
+						return absint($product_ids[0]);
+					}
+				}
+				return 0;
+			}
+			private static function query_hidden_product_ids($car_id, array $post_status): array {
+				return get_posts(array(
+					'post_type'              => 'product',
+					'post_status'            => $post_status,
+					'posts_per_page'         => 1,
+					'orderby'                => 'ID',
+					'order'                  => 'ASC',
+					'fields'                 => 'ids',
+					'no_found_rows'          => true,
+					'suppress_filters'       => true,
+					'update_post_meta_cache' => false,
+					'update_post_term_cache' => false,
+					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+					'meta_query'             => array(
+						array(
+							'key'   => 'link_mpcrbm_id',
+							'value' => $car_id,
+						),
+					),
+				));
+			}
+			/**
+			 * own_hidden_product_id(), else the car's own product found by its back-link
+			 * (the car's link meta is then repaired). Returns 0 when the car has none.
+			 */
+			public static function resolve_hidden_product_id($car_id): int {
+				$product_id = self::own_hidden_product_id($car_id);
+				if ($product_id) {
+					return $product_id;
+				}
+				$product_id = self::find_hidden_product_id($car_id);
+				if ($product_id) {
+					update_post_meta(absint($car_id), 'link_wc_product', $product_id);
+				}
+				return $product_id;
 			}
 			/**
 			 * Make sure ONE car has a usable hidden WooCommerce product, creating or
@@ -174,15 +244,15 @@ if (!defined('ABSPATH')) {
 					return 0;
 				}
 
-				$product_id = absint( MPCRBM_Global_Function::get_post_info( $post_id, 'link_wc_product', 0 ) );
-				if ( $product_id && 'product' === get_post_type( $product_id ) && 'publish' === get_post_status( $product_id ) ) {
+				$product_id = self::own_hidden_product_id( $post_id );
+				if ( $product_id && 'publish' === get_post_status( $product_id ) ) {
 					return $product_id;
 				}
 
 				$self = new self();
 				$self->create_hidden_wc_product( $post_id, get_the_title( $post_id ) );
 
-				return absint( MPCRBM_Global_Function::get_post_info( $post_id, 'link_wc_product', 0 ) );
+				return self::own_hidden_product_id( $post_id );
 			}
 
 			/**
@@ -206,8 +276,8 @@ if (!defined('ABSPATH')) {
 
 				$repaired = 0;
 				foreach ( $car_ids as $car_id ) {
-					$existing = absint( MPCRBM_Global_Function::get_post_info( $car_id, 'link_wc_product', 0 ) );
-					if ( $existing && 'product' === get_post_type( $existing ) && 'publish' === get_post_status( $existing ) ) {
+					$existing = self::own_hidden_product_id( $car_id );
+					if ( $existing && 'publish' === get_post_status( $existing ) ) {
 						continue;
 					}
 					if ( self::ensure_hidden_product( $car_id ) ) {

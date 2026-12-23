@@ -170,7 +170,8 @@
 				if ( $amount <= 0 || ! self::can_hold() ) {
 					return 0.0;
 				}
-				$product_id = absint( get_post_meta( $car_id, 'link_wc_product', true ) );
+				// Only the car's own hidden product (link_wc_product is the car author's meta).
+				$product_id = MPCRBM_Function::own_hidden_product_id( $car_id );
 				if ( ! $product_id || self::is_excluded( $product_id ) ) {
 					return 0.0;
 				}
