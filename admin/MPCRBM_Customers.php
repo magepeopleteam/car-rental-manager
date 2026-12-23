@@ -198,8 +198,9 @@
 					return true;
 				}
 
-				$product_id = $car_id ? absint( get_post_meta( $car_id, 'link_wc_product', true ) ) : 0;
-				if ( ! $product_id || 'product' !== get_post_type( $product_id ) ) {
+				// Only the car's own hidden product (link_wc_product is the car author's meta).
+				$product_id = MPCRBM_Function::own_hidden_product_id( $car_id );
+				if ( ! $product_id ) {
 					return false;
 				}
 				$product_cats = function_exists( 'wc_get_product_cat_ids' ) ? array_map( 'absint', wc_get_product_cat_ids( $product_id ) ) : array();
