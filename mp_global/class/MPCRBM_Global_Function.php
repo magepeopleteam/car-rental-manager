@@ -59,7 +59,7 @@
 					'date-picker',
 					plugin_dir_url( __FILE__ ) . '../assets/date-picker/date-picker.js',
 					[ 'jquery', 'jquery-ui-datepicker', 'flatpickr.min' ],
-					'1.0.2',
+					'1.0.3',
 					true
 				);
 			}
