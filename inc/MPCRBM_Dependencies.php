@@ -61,7 +61,12 @@
                 $this->mpcrbm_enque_flatpickr();
 			}
 
-			public function admin_enqueue() {
+			public function admin_enqueue( $hook_suffix = '' ) {
+				// Same screens as the shared admin assets they build on (see
+				// MPCRBM_Global_File_Load::is_plugin_admin_screen()).
+				if ( class_exists( 'MPCRBM_Global_File_Load' ) && ! MPCRBM_Global_File_Load::is_plugin_admin_screen( $hook_suffix ) ) {
+					return;
+				}
 				$this->global_enqueue();
 				// custom
 				wp_enqueue_style( 'mpcrbm_admin', MPCRBM_PLUGIN_URL . '/assets/admin/mpcrbm_admin.css', array(), time() );

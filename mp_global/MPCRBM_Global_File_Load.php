@@ -62,9 +62,41 @@
 				do_action( 'mpcrbm_global_enqueue' );
 			}
 
-			public function admin_enqueue() {
+			/**
+			 * True on wp-admin screens that belong to this plugin (or its add-ons): its post
+			 * types (mpcrbm_*, crm_extra_services) and taxonomies (mpcrbm_*), and every page
+			 * whose screen id or hook carries "mpcrbm" (all of its menu pages are mpcrbm_*).
+			 * Filter: mpcrbm_is_plugin_admin_screen.
+			 *
+			 * @param string $hook_suffix admin_enqueue_scripts hook suffix, when known.
+			 * @return bool
+			 */
+			public static function is_plugin_admin_screen( $hook_suffix = '' ) {
+				$screen  = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+				$is_ours = false !== strpos( (string) $hook_suffix, 'mpcrbm' );
+				if ( $screen ) {
+					$post_type = (string) $screen->post_type;
+					$is_ours   = $is_ours
+						|| 0 === strpos( $post_type, 'mpcrbm' )
+						|| 'crm_extra_services' === $post_type
+						|| ( class_exists( 'MPCRBM_Function' ) && MPCRBM_Function::get_cpt() === $post_type )
+						|| 0 === strpos( (string) $screen->taxonomy, 'mpcrbm' )
+						|| false !== strpos( (string) $screen->id, 'mpcrbm' );
+				}
+				return (bool) apply_filters( 'mpcrbm_is_plugin_admin_screen', $is_ours, $screen, $hook_suffix );
+			}
+
+			public function admin_enqueue( $hook_suffix = '' ) {
+				// The media library (and with it the MediaElement player that turns
+				// .wp-video-shortcode markup into a player), the editor, CodeMirror and the
+				// settings scripts are only used on this plugin's own screens. Loading them on
+				// every wp-admin page - Comments included - widened what stored markup there
+				// could turn into.
+				if ( ! self::is_plugin_admin_screen( $hook_suffix ) ) {
+					return;
+				}
 				$this->global_enqueue();
-				
+
 				// WordPress Core Admin Assets
 				wp_enqueue_editor();
 				wp_enqueue_media();

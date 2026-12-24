@@ -25,9 +25,17 @@ jQuery(document).ready(function($){
                 $('#mpcrbm_review_message').html('Submitting...');
             },
             success: function(response){
-                $('#mpcrbm_review_message').html(response);
-                $('#mpcrbm_review_form')[0].reset();
-                location.reload();
+                // { success, data: { message, approved } }. A review WordPress holds for
+                // moderation is not on the page yet, so only a published one reloads it.
+                var data = response && response.data ? response.data : {};
+                var message = typeof data === 'string' ? data : (data.message || '');
+                $('#mpcrbm_review_message').text(message);
+                if (response && response.success) {
+                    $('#mpcrbm_review_form')[0].reset();
+                    if (data.approved) {
+                        location.reload();
+                    }
+                }
             },
             error: function(){
                 $('#mpcrbm_review_message').html('Something went wrong.');
