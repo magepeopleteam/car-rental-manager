@@ -103,6 +103,16 @@ jQuery(document).ready(function ($) {
     }
 
     /**
+     * A "YYYY-MM-DD" day as local midnight. new Date("YYYY-MM-DD") is midnight in
+     * UTC, which is still the previous day for customers west of UTC, so closed and
+     * booked days were greyed out one day early for them.
+     */
+    function mpcrbm_parse_day(value) {
+        const ymd = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(value).trim());
+        return ymd ? new Date(+ymd[1], +ymd[2] - 1, +ymd[3]) : new Date(value);
+    }
+
+    /**
      * True if this calendar day is fully booked (as opposed to a closed
      * off-day) — matched the same way mpcrbm_is_disabled_booking_date() below
      * matches off-dates.
@@ -113,7 +123,7 @@ jQuery(document).ready(function ($) {
             if (!bd) {
                 continue;
             }
-            const parsed = new Date(bd);
+            const parsed = mpcrbm_parse_day(bd);
             if (!isNaN(parsed.getTime()) &&
                 parsed.getFullYear() === date.getFullYear() &&
                 parsed.getMonth() === date.getMonth() &&
@@ -136,7 +146,7 @@ jQuery(document).ready(function ($) {
             if (!od) {
                 continue;
             }
-            const parsed = new Date(od);
+            const parsed = mpcrbm_parse_day(od);
             if (!isNaN(parsed.getTime()) &&
                 parsed.getFullYear() === date.getFullYear() &&
                 parsed.getMonth() === date.getMonth() &&
@@ -283,8 +293,8 @@ jQuery(document).ready(function ($) {
                 function(date) {
                     return mpcrbm_off_days_ary.includes(date.getDay());
                 },
-                ...mpcrbm_offDates.map(d => new Date(d)),
-                ...mpcrbm_bookedDates.map(d => new Date(d))
+                ...mpcrbm_offDates.map(mpcrbm_parse_day),
+                ...mpcrbm_bookedDates.map(mpcrbm_parse_day)
             ],
             // Booked days stay disabled for normal selection above (picking one
             // as a real start/return date would just fail the server-side

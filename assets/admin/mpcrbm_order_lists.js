@@ -116,7 +116,9 @@
                 return;
             }
 
-            let pickupDate = new Date(pickupDateStr);
+            // Local midnight: new Date('YYYY-MM-DD') is UTC, the day before west of it.
+            let ymd = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(pickupDateStr);
+            let pickupDate = ymd ? new Date(+ymd[1], +ymd[2] - 1, +ymd[3]) : new Date(pickupDateStr);
             pickupDate.setHours(0, 0, 0, 0);
 
             let show = false;

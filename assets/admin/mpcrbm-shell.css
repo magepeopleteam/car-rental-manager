@@ -4778,3 +4778,137 @@ body.mpcrbm-admin.mpcrbm-stepnav-active.post-new-php #wpbody-content {
 		margin-left: 0;
 	}
 }
+
+/* ==========================================================================
+   Add/Edit Car screen — phone layout.
+   Six nested wrappers each add their own side padding, which left a 151px
+   column for the fields on a 375px phone. Trim the wrappers, then let the
+   date settings' label/field rows stack instead of overflowing their card.
+   ========================================================================== */
+@media (max-width: 782px) {
+	body.mpcrbm-admin.post-php.post-type-mpcrbm_rent #wpbody-content,
+	body.mpcrbm-admin.post-new-php.post-type-mpcrbm_rent #wpbody-content {
+		padding-left: 12px;
+		padding-right: 12px;
+	}
+	body.mpcrbm-admin.post-type-mpcrbm_rent #wpbody-content > .wrap {
+		margin-right: 0;
+	}
+	#mpcrbm_meta_box_panel .mpcrbm_settings .tabsContent {
+		padding: 12px 0;
+	}
+	#mpcrbm_meta_box_panel .mpcrbm_settings .tabsContent > .tabsItem {
+		padding: 12px;
+	}
+	#mpcrbm_meta_box_panel .mpcrbm_settings [data-tabs="#mpcrbm_setting_operation_area"] .mpcrbm-info-card-header {
+		padding-left: 14px;
+		padding-right: 14px;
+	}
+	#mpcrbm_meta_box_panel .mpcrbm_settings [data-tabs="#mpcrbm_setting_operation_area"] .mpcrbm-info-card-body {
+		padding: 14px;
+	}
+	#mpcrbm_meta_box_panel .mpcrbm_settings [data-tabs="#mpcrbm_setting_operation_area"] .mpcrbm-info-card-body > section {
+		padding-left: 0;
+		padding-right: 0;
+	}
+}
+
+@media (max-width: 600px) {
+	#mpcrbm_meta_box_panel .mpcrbm-date-setting label.label {
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+	#mpcrbm_meta_box_panel .mpcrbm-date-setting label.label > div {
+		min-width: 0;
+		max-width: 100%;
+	}
+	#mpcrbm_meta_box_panel .mpcrbm-date-setting label.label > .settings_area,
+	#mpcrbm_meta_box_panel .mpcrbm-date-setting label.label > .formControl,
+	#mpcrbm_meta_box_panel .mpcrbm-date-setting label.label > div:has(> .formControl) {
+		flex: 1 1 100%;
+		width: 100%;
+		min-width: 0;
+		max-width: 100%;
+	}
+	#mpcrbm_meta_box_panel .mpcrbm-date-setting .formControl {
+		width: 100%;
+		min-width: 0;
+		max-width: 100%;
+	}
+	#mpcrbm_meta_box_panel .mpcrbm-date-setting .remove_area > .justifyBetween {
+		gap: 8px;
+	}
+	#mpcrbm_meta_box_panel .mpcrbm-date-setting .remove_area > .justifyBetween > label {
+		flex: 1 1 auto;
+		width: auto;
+		min-width: 0;
+		max-width: none;
+	}
+	#mpcrbm_meta_box_panel .mpcrbm-date-setting .remove_area .buttonGroup {
+		flex: none;
+	}
+
+	/* FAQ and Terms switch: its one-line label ran out of the card. */
+	body.mpcrbm-admin .mpcrbm-faq-toolbar-actions {
+		flex-wrap: wrap;
+	}
+	body.mpcrbm-admin .mpcrbm-faq-master-toggle {
+		max-width: 100%;
+		height: auto;
+		white-space: normal;
+	}
+	body.mpcrbm-admin .mpcrbm-faq-master-toggle-text {
+		min-width: 0;
+		white-space: normal;
+	}
+
+	/* The bar was wider than a phone, which put Update off the screen. Icons
+	   stand in for the Back and Preview words (font-size 0 keeps both readable
+	   to screen readers). */
+	.mpcrbm-shell-topbar.mpcrbm-shell-fixed.mpcrbm-edit-topbar {
+		gap: 8px;
+		padding-left: 12px;
+		padding-right: 12px;
+	}
+	.mpcrbm-edit-topbar .mpcrbm-edit-topbar-back {
+		flex: none;
+		gap: 0;
+		padding: 8px;
+		font-size: 0;
+	}
+	.mpcrbm-edit-topbar .mpcrbm-edit-topbar-back span {
+		font-size: 0;
+	}
+	.mpcrbm-edit-topbar .mpcrbm-edit-topbar-title {
+		flex: 1 1 0;
+		min-width: 0;
+		overflow: hidden;
+		text-align: start;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.mpcrbm-edit-topbar .mpcrbm-edit-topbar-actions {
+		flex: none;
+		gap: 8px;
+	}
+	.mpcrbm-edit-topbar #mpcrbm-edit-topbar-preview {
+		gap: 0;
+		padding-left: 10px;
+		padding-right: 10px;
+		font-size: 0;
+	}
+	.mpcrbm-edit-topbar .mpcrbm-edit-topbar-back i,
+	.mpcrbm-edit-topbar #mpcrbm-edit-topbar-preview i {
+		font-size: 14px;
+	}
+}
+
+/* No room left for a readable car name beside the actions. */
+@media (max-width: 480px) {
+	.mpcrbm-edit-topbar .mpcrbm-edit-topbar-title {
+		display: none;
+	}
+	.mpcrbm-edit-topbar .mpcrbm-edit-topbar-actions {
+		margin-inline-start: auto;
+	}
+}

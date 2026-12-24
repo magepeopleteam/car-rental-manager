@@ -110,7 +110,11 @@ jQuery(function ($) {
                 var unavailableDates = String(unavailableRaw).split(',')
                     .map(function (d) { return d.trim(); })
                     .filter(function (d) { return d; })
-                    .map(function (d) { return new Date(d); });
+                    .map(function (d) {
+                        // Local midnight: new Date('YYYY-MM-DD') is UTC, the day before west of it.
+                        var ymd = d.split('-');
+                        return new Date(+ymd[0], +ymd[1] - 1, +ymd[2]);
+                    });
 
                 $form.find('.mpcrbm-mod-datepicker').each(function () {
                     if (this._flatpickr) { this._flatpickr.destroy(); }
