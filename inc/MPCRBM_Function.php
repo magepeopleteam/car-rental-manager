@@ -1101,6 +1101,7 @@
                 $enable_tired       =  (int)get_post_meta( $post_id, 'mpcrbm_enable_tired_discount', true );
 
                 $start_timestamp = strtotime($start_date);
+                $day_prices      = array(); // Day-wise rate of each rental day, when that rule is on.
 
                 if ( $enable_day_wise === 1 && is_array( $daywise )  && !empty( $daywise ) ) {
                     $total_price = 0;
@@ -1115,6 +1116,7 @@
                         }
 
                         $total_price += $day_price;
+                        $day_prices[] = $day_price;
                         $current_timestamp = strtotime('+1 day', $current_timestamp);
                     }
 
@@ -1122,36 +1124,28 @@
 
                 }
 
-                // 1. Seasonal Pricing
-                if ( $enable_seasonal === 1 && isset( $seasonal[0] ) && is_array( $seasonal[0] ) && !empty($seasonal[0])) {
+                // 1. Seasonal Pricing: every rental day gets the season that day falls in, so a
+                // stay running from one season into the next is charged at both rates.
+                $rental_start = date_create_immutable( (string) $start_date );
+                if ( $enable_seasonal === 1 && $rental_start && (int) $days > 0 && isset( $seasonal[0] ) && is_array( $seasonal[0] ) && !empty($seasonal[0])) {
+                    $average_day_price = $price / (int) $days;
+                    $adjustment        = 0;
+                    // No season can match after the last end date, so a very long period stops there.
+                    $season_ends = array_filter( array_map( 'strtotime', array_map( 'strval', array_column( $seasonal, 'end' ) ) ) );
+                    $last_day    = $season_ends ? gmdate( 'Y-m-d', max( $season_ends ) + DAY_IN_SECONDS ) : '';
 
-                    $seasonal_price = 0;
-                    foreach ($seasonal as $s) {
-                        $season_start = strtotime( $s['start'] );
-                        $season_end   = strtotime( $s['end'] );
-
-                        if ( $start_timestamp >= $season_start && $start_timestamp <= $season_end ) {
-                            switch ($s['type']) {
-                                case 'percentage_increase':
-                                    $price += $price * ($s['value'] / 100);
-                                    break;
-                                case 'percentage_decrease':
-                                    $price -= $price * ($s['value'] / 100);
-                                    break;
-                                case 'fixed_increase':
-//                                    $price =  $price + $s['value'];
-                                    $price =  self::seasonal_price_calc( $price, $days, $s['value'], 'fixed_increase' );
-
-                                    break;
-                                case 'fixed_decrease':
-//                                    $price =  $price - $s['value'];
-                                    $price = self::seasonal_price_calc( $price, $days, $s['value'], 'fixed_decrease' );
-                                    break;
-                            }
-
+                    for ( $i = 0; $i < (int) $days; $i++ ) {
+                        $rental_day = $rental_start->modify( '+' . $i . ' days' )->format( 'Y-m-d' );
+                        if ( $rental_day > $last_day ) {
                             break;
                         }
+                        $season = self::get_season_for_date( $seasonal, $rental_day );
+                        if ( $season ) {
+                            $adjustment += self::get_season_day_adjustment( $season, $day_prices[ $i ] ?? $average_day_price );
+                        }
                     }
+
+                    $price += $adjustment;
                 }
 
                 if (
@@ -1194,19 +1188,51 @@
             }
 
 
-            public static function seasonal_price_calc( $price, $days, $value, $type ){
-
-                $seasonal_price = 0;
-                for( $i = 0; $i < (int)$days; $i++ ) {
-                    if( $type === 'fixed_increase' ){
-                        $seasonal_price =  $seasonal_price + $value;
-                    }else{
-                        $seasonal_price =  $seasonal_price - $value;
+            /**
+             * First seasonal rule covering a calendar day. Start and end dates are both
+             * inclusive for the whole day: comparing timestamps instead made the end date
+             * stop at 00:00, so a pick-up at any later hour that day missed its season.
+             *
+             * @param array  $seasons Saved mpcrbm_seasonal_pricing rows.
+             * @param string $date    Calendar day, "Y-m-d".
+             * @return array|null
+             */
+            public static function get_season_for_date( $seasons, $date ) {
+                foreach ( (array) $seasons as $season ) {
+                    if ( ! is_array( $season ) || empty( $season['start'] ) || empty( $season['end'] ) ) {
+                        continue;
                     }
-
+                    $start = date_create_immutable( (string) $season['start'] );
+                    $end   = date_create_immutable( (string) $season['end'] );
+                    if ( $start && $end && $date >= $start->format( 'Y-m-d' ) && $date <= $end->format( 'Y-m-d' ) ) {
+                        return $season;
+                    }
                 }
 
-                return $price + $seasonal_price;
+                return null;
+            }
+
+            /**
+             * How much a seasonal rule adds to (or, when negative, takes off) one rental day.
+             *
+             * @param array $season    Seasonal rule row.
+             * @param float $day_price Price of that day before the rule.
+             * @return float
+             */
+            public static function get_season_day_adjustment( $season, $day_price ) {
+                $value = (float) ( $season['value'] ?? 0 );
+                switch ( $season['type'] ?? '' ) {
+                    case 'percentage_increase':
+                        return $day_price * ( $value / 100 );
+                    case 'percentage_decrease':
+                        return - $day_price * ( $value / 100 );
+                    case 'fixed_increase':
+                        return $value;
+                    case 'fixed_decrease':
+                        return - $value;
+                }
+
+                return 0;
             }
 
             public static function display_pricing_rules( $post_id ) {
@@ -1277,7 +1303,7 @@
                         $step ++;
                         ?>
                         <h4><span class="mpcrbm_rule_step"><?php echo esc_html( $step ); ?></span> <?php esc_attr_e( 'Seasonal Pricing', 'car-rental-manager' );?></h4>
-                        <p class="mpcrbm_rule_hint"><?php esc_attr_e( 'Matched on your pick-up date. Only the first matching season is applied.', 'car-rental-manager' );?></p>
+                        <p class="mpcrbm_rule_hint"><?php esc_attr_e( 'Applied to each rental day that falls in the season. If seasons overlap, the first one is used.', 'car-rental-manager' );?></p>
                         <ul>
                             <?php foreach ( $seasonal as $rule ) : ?>
                                 <li>
@@ -1395,13 +1421,10 @@
                 $seasonal_price_per_day = $price_per_day;
                 $name = '';
                 if ( $enable_seasonal === 1 && !empty($seasonal) && is_array( $seasonal[0] ) && !empty( $seasonal[0] ) ) {
-                    $start_timestamp = strtotime( $start_date );
+                    $rental_start = date_create_immutable( (string) $start_date );
                     foreach ( $seasonal as $s ) {
-                        $season_start = strtotime( $s['start'] );
-                        $season_end   = strtotime( $s['end'] );
-
                         $name = isset( $s['name'] ) ? $s['name'] : '';
-                        if ( $start_timestamp >= $season_start && $start_timestamp <= $season_end ) {
+                        if ( $rental_start && self::get_season_for_date( array( $s ), $rental_start->format( 'Y-m-d' ) ) ) {
                             switch ($s['type']) {
                                 case 'percentage_increase':
                                     $seasonal_price_per_day += $price_per_day * ($s['value'] / 100);

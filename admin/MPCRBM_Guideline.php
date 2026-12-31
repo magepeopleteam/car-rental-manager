@@ -702,7 +702,7 @@
 								<ul>
 									<li><?php esc_html_e( 'Override rates for specific date ranges — holidays, peak season, events', 'car-rental-manager' ); ?></li>
 									<li><?php esc_html_e( 'Increase or decrease the price, by a fixed amount or a percentage', 'car-rental-manager' ); ?></li>
-									<li><?php esc_html_e( 'Matched on the pick-up date only, and only the first matching season is used', 'car-rental-manager' ); ?></li>
+									<li><?php esc_html_e( 'Applied to each rental day that falls in the season, so a stay across two seasons uses both; if seasons overlap, the first one is used', 'car-rental-manager' ); ?></li>
 								</ul>
 							</div>
 							<div class="mpcrbm-guide-block">
