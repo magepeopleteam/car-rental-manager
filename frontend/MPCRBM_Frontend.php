@@ -433,6 +433,7 @@
                 // Get posted values
                 $car_id = isset( $_POST['car_id'] ) ? absint( wp_unslash( $_POST['car_id'] ) ) : 0;
                 $days  = isset( $_POST['total_days'] ) ? absint( wp_unslash( $_POST['total_days'] ) ) : 1;
+                $days  = min( $days, 3660 ); // Pricing loops over the days; keep a crafted request bounded.
                 // floatval, NOT absint: this is the undiscounted base for the whole stay,
                 // and absint() truncated every fractional rate — a 59.50/day car over 3
                 // days came in as 178 instead of 178.50, so the price shown on the car

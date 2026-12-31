@@ -281,9 +281,10 @@ subtotal = base_day_price × number_of_days
 
 1. day-wise   REPLACES subtotal — each date of the stay is summed at its own
               weekday rate; a weekday left empty/0 falls back to base_day_price
-2. seasonal   ADJUSTS subtotal — matched on the PICK-UP DATE only, first
-              matching season wins. percentage_* applies to the whole subtotal;
-              fixed_* applies per rental day (see seasonal_price_calc())
+2. seasonal   ADJUSTS subtotal — each RENTAL DAY uses the first season covering
+              that date (start and end inclusive), so a stay can span several
+              seasons. percentage_* applies to that day's price; fixed_* is a
+              per-day amount (see get_season_day_adjustment())
 3. tiered     ADJUSTS subtotal — first tier whose min–max contains the day count
               wins. percent / fixed_discount subtract; fixed_price and day_price
               OVERRIDE the subtotal outright, discarding steps 1–2. Floored at 0

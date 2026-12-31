@@ -255,7 +255,7 @@
                     array(
                         'toggle' => 'mpcrbm_enable_seasonal_discount',
                         'title'  => __( 'Seasonal Pricing', 'car-rental-manager' ),
-                        'desc'   => __( 'Adjusts the running total up or down. Percentage rules apply to the whole total; fixed amounts apply per rental day.', 'car-rental-manager' ),
+                        'desc'   => __( 'Adjusts the price of each rental day that falls in a season, by a percentage or a fixed amount per day.', 'car-rental-manager' ),
                         'on'     => ( 1 === (int) $enable_seasonal ),
                     ),
                     array(
@@ -267,7 +267,7 @@
                 );
 
                 $notes = array(
-                    __( 'Seasonal rules are matched on the pick-up date only, and just the first matching season is used.', 'car-rental-manager' ),
+                    __( 'Seasonal rules apply to each rental day that falls in the season (start and end dates included). If seasons overlap, the first one is used.', 'car-rental-manager' ),
                     __( 'Tiered rules use the first Min–Max range the rental length falls into.', 'car-rental-manager' ),
                     __( 'Tier types Fixed Price and Price Per Day replace the total outright — everything calculated above them is discarded.', 'car-rental-manager' ),
                     __( 'The total is never allowed to fall below zero.', 'car-rental-manager' ),
